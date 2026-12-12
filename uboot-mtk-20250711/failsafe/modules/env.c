@@ -84,34 +84,19 @@ static int failsafe_env_apply_custom_env(void)
 		ret = env_set(CUSTOM_ENV_LOADED_FLAG, "1");
 		if (!ret)
 			ret = env_save();
+		if (!ret)
+			failsafe_log(FAILSAFE_LOG_SUCCESS, "environment",
+				     "custom_env.applied",
+				     "Applied custom env from defenvs/custom_env");
 		printf("Applied custom env from defenvs/custom_env\n");
 	}
 
 	if (ret)
-		printf("Warning: failed to apply custom env\n");
+		failsafe_log(FAILSAFE_LOG_ERROR, "environment",
+			     "custom_env.failed",
+			     "Failed to apply custom env (code %d)", ret);
 
 	return ret;
-}
-#endif
-
-#ifdef CONFIG_WEBUI_FAILSAFE_ENV_DEFAULT_GLBTN_KEY
-static void failsafe_env_ensure_default_glbtn_key(void)
-{
-	const char *val;
-	int ret;
-
-	val = env_get("glbtn_key");
-	if (val)
-		return;
-
-	ret = env_set("glbtn_key", "reset,wps,mesh");
-	if (!ret) {
-		ret = env_save();
-		printf("Set default glbtn_key env to 'reset,wps,mesh'\n");
-	}
-
-	if (ret)
-		printf("Warning: failed to set default glbtn_key env\n");
 }
 #endif
 
@@ -119,10 +104,6 @@ static void failsafe_env_prepare(void)
 {
 #ifdef CONFIG_WEBUI_FAILSAFE_ENV_CUSTOM_ENV
 	(void)failsafe_env_apply_custom_env();
-#endif
-
-#ifdef CONFIG_WEBUI_FAILSAFE_ENV_DEFAULT_GLBTN_KEY
-	failsafe_env_ensure_default_glbtn_key();
 #endif
 }
 
@@ -267,6 +248,8 @@ void env_set_handler(enum httpd_uri_handler_status status,
 	ret = failsafe_env_get_form_value(request, "name", &name,
 		ENV_NAME_MAX_LEN, false);
 	if (ret) {
+		failsafe_log(FAILSAFE_LOG_WARN, "environment", "set.rejected",
+			     "Set rejected: invalid variable name");
 		failsafe_http_reply_text(response, 400, "bad name");
 		return;
 	}
@@ -275,6 +258,8 @@ void env_set_handler(enum httpd_uri_handler_status status,
 		ENV_SIZE - 1, true);
 	if (ret) {
 		free(name);
+		failsafe_log(FAILSAFE_LOG_WARN, "environment", "set.rejected",
+			     "Set rejected: invalid variable value");
 		failsafe_http_reply_text(response, 400, "bad value");
 		return;
 	}
@@ -283,14 +268,19 @@ void env_set_handler(enum httpd_uri_handler_status status,
 	if (!ret)
 		ret = env_save();
 
-	free(name);
-	free(value);
-
 	if (ret) {
+		failsafe_log(FAILSAFE_LOG_ERROR, "environment", "set.failed",
+			     "Set variable '%s' failed (code %d)", name, ret);
+		free(name);
+		free(value);
 		failsafe_http_reply_text(response, 500, "save failed");
 		return;
 	}
 
+	failsafe_log(FAILSAFE_LOG_SUCCESS, "environment", "set.completed",
+		     "Set '%s' (value redacted)", name);
+	free(name);
+	free(value);
 	failsafe_http_reply_text(response, 200, "ok");
 }
 
@@ -314,6 +304,8 @@ void env_unset_handler(enum httpd_uri_handler_status status,
 	ret = failsafe_env_get_form_value(request, "name", &name,
 		ENV_NAME_MAX_LEN, false);
 	if (ret) {
+		failsafe_log(FAILSAFE_LOG_WARN, "environment", "unset.rejected",
+			     "Unset rejected: invalid variable name");
 		failsafe_http_reply_text(response, 400, "bad name");
 		return;
 	}
@@ -322,13 +314,17 @@ void env_unset_handler(enum httpd_uri_handler_status status,
 	if (!ret)
 		ret = env_save();
 
-	free(name);
-
 	if (ret) {
+		failsafe_log(FAILSAFE_LOG_ERROR, "environment", "unset.failed",
+			     "Remove variable '%s' failed (code %d)", name, ret);
+		free(name);
 		failsafe_http_reply_text(response, 500, "save failed");
 		return;
 	}
 
+	failsafe_log(FAILSAFE_LOG_SUCCESS, "environment", "unset.completed",
+		     "Removed variable '%s'", name);
+	free(name);
 	failsafe_http_reply_text(response, 200, "ok");
 }
 
@@ -351,10 +347,14 @@ void env_reset_handler(enum httpd_uri_handler_status status,
 	ret = env_save();
 
 	if (ret) {
+		failsafe_log(FAILSAFE_LOG_ERROR, "environment", "reset.failed",
+			     "Environment reset failed (code %d)", ret);
 		failsafe_http_reply_text(response, 500, "save failed");
 		return;
 	}
 
+	failsafe_log(FAILSAFE_LOG_SUCCESS, "environment", "reset.completed",
+		     "Environment reset to defaults");
 	failsafe_http_reply_text(response, 200, "ok");
 }
 
@@ -375,6 +375,8 @@ void env_restore_handler(enum httpd_uri_handler_status status,
 
 	fw = httpd_request_find_value(request, "envfile");
 	if (!fw || !fw->data || fw->size < sizeof(env_t)) {
+		failsafe_log(FAILSAFE_LOG_WARN, "environment", "restore.rejected",
+			     "Restore rejected: invalid env file");
 		failsafe_http_reply_text(response, 400, "bad file");
 		return;
 	}
@@ -386,10 +388,14 @@ void env_restore_handler(enum httpd_uri_handler_status status,
 		ret = env_save();
 
 	if (ret) {
+		failsafe_log(FAILSAFE_LOG_ERROR, "environment", "restore.failed",
+			     "Environment restore failed (code %d)", ret);
 		failsafe_http_reply_text(response, 500, "restore failed");
 		return;
 	}
 
+	failsafe_log(FAILSAFE_LOG_SUCCESS, "environment", "restore.completed",
+		     "Environment restored from upload (%zu bytes)", fw->size);
 	failsafe_http_reply_text(response, 200, "ok");
 }
 
@@ -468,8 +474,8 @@ void env_size_handler(enum httpd_uri_handler_status status,
 #ifdef CONFIG_WEBUI_FAILSAFE_ENV
 void env_register_handlers(struct httpd_instance *inst)
 {
-	httpd_register_uri_handler(inst, "/env.html", &html_handler, NULL);
-	httpd_register_uri_handler(inst, "/env_js.js", &js_handler, NULL);
+	/* The page and its script are registered by the page inventory
+	 * (failsafe/pages.c); this module only owns the endpoints. */
 	httpd_register_uri_handler(inst, "/env/list", &env_list_handler, NULL);
 	httpd_register_uri_handler(inst, "/env/set", &env_set_handler, NULL);
 	httpd_register_uri_handler(inst, "/env/unset", &env_unset_handler, NULL);

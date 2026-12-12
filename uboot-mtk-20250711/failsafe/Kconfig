@@ -32,6 +32,16 @@ config WEBUI_FAILSAFE_UI_GL
 
 endchoice
 
+config WEBUI_FAILSAFE_LOG
+	bool "Enable failsafe operation log"
+	default y
+	depends on WEBUI_FAILSAFE_UI_BOOTSTRAP
+	help
+	  Enable the shared failsafe operation log backend and HTTP API. The
+	  bounded event buffer records actions and HTML page requests in RAM.
+	  A theme must provide its own UI integration; the Bootstrap theme
+	  currently supports this option.
+
 config WEBUI_FAILSAFE_BUILD_VARIANT
 	string "Failsafe build variant tag"
 	default ""
@@ -136,15 +146,6 @@ config WEBUI_FAILSAFE_ENV_CUSTOM_ENV_FILE
 	  U-Boot source tree. The default is "defenvs/custom_env". When this
 	  option is changed, the generated header used by the build system will
 	  be regenerated from the selected file.
-
-config WEBUI_FAILSAFE_ENV_DEFAULT_GLBTN_KEY
-	bool "Auto-create default glbtn_key when missing"
-	default y
-	depends on WEBUI_FAILSAFE_ENV && CMD_GL_BTN
-	help
-	  When enabled, failsafe environment API will automatically create
-	  and persist glbtn_key=reset,wps,mesh if glbtn_key does not exist.
-	  Existing glbtn_key values are never overwritten.
 
 config WEBUI_FAILSAFE_FACTORY
 	bool "Enable RF-EEPROM upgrade"
