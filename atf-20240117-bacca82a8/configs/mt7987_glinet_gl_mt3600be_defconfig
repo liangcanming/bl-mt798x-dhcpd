@@ -1,0 +1,10 @@
+_PLAT_MT7987=y
+_BOOT_DEVICE_SPIM_NAND=y
+_MT7987_SPIM_NAND_PREFER_SPI2=y
+_DRAM_DEBUG_LOG=y
+_LOG_LEVEL_INFO=y
+# _DUAL_FIP is not set
+
+# 4GB DDR4 (4BG / 16-bit mode): uncomment only when the board is populated
+# with 4GB DDR4. Leave disabled for 512MB / 1GB / 2GB DDR4.
+# _MT7987_DDR4_4GB=y

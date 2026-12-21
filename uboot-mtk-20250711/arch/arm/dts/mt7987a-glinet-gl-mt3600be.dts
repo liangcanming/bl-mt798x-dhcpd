@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+
+/dts-v1/;
+#include "mt7987a.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+
+/ {
+	model = "GL.iNet GL-MT3600BE";
+	/* Keep the stock prefixes so FIP compatibility checks can upgrade safely. */
+	compatible = "mediatek,mt7987", "mediatek,mt7987-spim-nand-rfb",
+		     "glinet,mt3600be";
+
+	chosen {
+		bootargs = "console=ttyS0,115200n1 loglevel=8";
+	};
+
+	memory {
+		device_type = "memory";
+		reg = <0 0x40000000 0 0x20000000>;
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		reset {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&pio 4 GPIO_ACTIVE_LOW>;
+			debounce-interval = <10>;
+		};
+	};
+
+	gpio-leds {
+		compatible = "gpio-leds";
+
+		led-blue {
+			label = "blue";
+			gpios = <&pio 48 GPIO_ACTIVE_LOW>;
+		};
+
+		led-white {
+			label = "white";
+			gpios = <&pio 49 GPIO_ACTIVE_LOW>;
+		};
+	};
+};

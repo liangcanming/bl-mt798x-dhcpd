@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
+
+/dts-v1/;
+#include "mt7981-cmcc_rax3000me_ddr3.dts"
+
+/ {
+	model = "mt7981-cmcc_rax3000me_ddr3_an8855";
+};
+
+&eth {
+	/* 固定选 AN8855 驱动，不依赖 auto 轮询 */
+	mediatek,switch = "an8855";
+};
